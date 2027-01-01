@@ -2172,6 +2172,14 @@ main [style*="text-transform:uppercase"][style*="Roboto Mono"] {
 @media (min-width: 881px) {
   #fe-contents { display:none !important; }
 }
+
+/* One indent for every sidebar item. Decorative bullets made some labels sit further in. */
+#ds-nav-drawer [role="link"] > span {
+  display: none !important;
+}
+#ds-nav-drawer [role="link"] {
+  padding-left: 16px !important;
+}
 </style>
 <script id="final-eyes-2027-js">
 (function(){
@@ -2287,10 +2295,19 @@ main [style*="text-transform:uppercase"][style*="Roboto Mono"] {
     return lower.charAt(0).toUpperCase() + lower.slice(1);
   }
 
+  function setPlainLabel(el, next){
+    var textNode = null;
+    for (var i = 0; i < el.childNodes.length; i++) {
+      if (el.childNodes[i].nodeType === 3 && el.childNodes[i].textContent.trim()) textNode = el.childNodes[i];
+    }
+    if (textNode) textNode.textContent = next;
+    else el.appendChild(document.createTextNode(next));
+  }
+
   function rewriteTitles(){
     document.querySelectorAll('#ds-nav-drawer [role="link"]').forEach(function(el){
       var next = sentenceTitle(el.textContent);
-      if (next && el.textContent.trim() !== next) el.textContent = next;
+      if (next && el.textContent.trim() !== next) setPlainLabel(el, next);
     });
     document.querySelectorAll('main h2').forEach(function(el){
       var next = sentenceTitle(el.textContent);
@@ -2300,12 +2317,25 @@ main [style*="text-transform:uppercase"][style*="Roboto Mono"] {
 
   function alignPhoneParagraphs(){
     var phone = window.matchMedia('(max-width: 430px)').matches;
+    var desktopIntro = window.matchMedia('(min-width: 881px)').matches;
     document.querySelectorAll('main p, main .r4-lede, main .r5-lede').forEach(function(p){
-      if (!phone) {
+      if (!phone && !desktopIntro) {
         p.style.removeProperty('text-align');
         p.style.removeProperty('margin-left');
         p.style.removeProperty('margin-right');
+        p.style.removeProperty('align-self');
         p.classList.remove('fe-left');
+        return;
+      }
+      if (desktopIntro && !phone) {
+        var copy = (p.innerText || '').trim();
+        var isIntro = copy.indexOf('The RWA.io wordmark sets a globe') === 0 || copy.indexOf('Everything on RWA.io is a dot') === 0;
+        if (!isIntro) return;
+        p.classList.add('fe-left');
+        p.style.setProperty('text-align', 'left', 'important');
+        p.style.setProperty('margin-left', '0', 'important');
+        p.style.setProperty('margin-right', '0', 'important');
+        p.style.setProperty('align-self', 'flex-start', 'important');
         return;
       }
       var cs = getComputedStyle(p);
@@ -2320,6 +2350,7 @@ main [style*="text-transform:uppercase"][style*="Roboto Mono"] {
         p.style.setProperty('text-align', 'left', 'important');
         p.style.setProperty('margin-left', '0', 'important');
         p.style.setProperty('margin-right', '0', 'important');
+        p.style.setProperty('align-self', 'flex-start', 'important');
       } else if (p.classList.contains('fe-left') && lines <= 1.35) {
         p.classList.remove('fe-left');
         p.style.removeProperty('text-align');
